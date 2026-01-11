@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Tournament Portal</title>
+    <!-- Fonts & Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-dark: #09090b;
+            --bg-card: #18181b;
+            --primary: #6366f1;
+            --accent: #8b5cf6;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --text-main: #ffffff;
+            --text-muted: #a1a1aa;
+            --border: rgba(255, 255, 255, 0.1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { font-family: 'Poppins', sans-serif; background-color: var(--bg-dark); color: var(--text-main); min-height: 100vh; display: flex; flex-direction: column; }
+        
+        h1, h2, h3, h4 { font-family: 'Rajdhani', sans-serif; text-transform: uppercase; letter-spacing: 1px; }
+
+        /* Container */
+        .container { max-width: 800px; margin: 0 auto; width: 100%; flex: 1; background: var(--bg-card); box-shadow: 0 0 50px rgba(0,0,0,0.5); position: relative; overflow: hidden; }
+
+        /* Banner */
+        header { position: relative; }
+        .banner-container { width: 100%; height: 230px; position: relative; overflow: hidden; mask-image: linear-gradient(to bottom, black 80%, transparent 100%); -webkit-mask-image: linear-gradient(to bottom, black 80%, transparent 100%); background: #000; }
+        
+        .banner-media { width: 100%; height: 100%; object-fit: cover; position: absolute; top: 0; left: 0; }
+        
+        /* Banner Timer Badge */
+        .banner-timer-badge {
+            position: absolute; top: 15px; right: 15px;
+            background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(5px);
+            border: 1px solid var(--primary); padding: 5px 12px; border-radius: 8px;
+            font-family: 'Rajdhani', sans-serif; font-weight: 700; color: #fff;
+            z-index: 10; display: flex; align-items: center; gap: 5px; font-size: 0.9rem;
+            box-shadow: 0 0 15px rgba(99, 102, 241, 0.4);
+        }
+        .banner-timer-badge.closed { border-color: var(--danger); color: var(--danger); }
+        .banner-timer-badge.active { border-color: var(--success); color: var(--success); }
+        .banner-timer-badge.upcoming { border-color: var(--warning); color: var(--warning); }
+
+        /* Music Control Button */
+        .music-btn {
+            position: absolute; top: 15px; left: 15px; z-index: 10;
+            background: rgba(0, 0, 0, 0.5); border: 1px solid var(--border);
+            color: #fff; width: 40px; height: 40px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; backdrop-filter: blur(5px); transition: 0.3s;
+        }
+        .music-btn.playing { border-color: var(--success); color: var(--success); box-shadow: 0 0 15px rgba(37, 211, 102, 0.5); animation: pulse 2s infinite; }
+
+        .header-content { padding: 20px; text-align: center; margin-top: -50px; position: relative; z-index: 2; text-shadow: 0 2px 10px rgba(0,0,0,0.8); }
+        .tour-title { font-size: 2rem; font-weight: 800; background: linear-gradient(to right, #fff, var(--primary)); -webkit-background-clip: text; color: transparent; }
+
+        /* Nav */
+        .nav-actions { display: flex; justify-content: center; gap: 10px; margin-bottom: 25px; padding: 0 20px; }
+        .nav-btn { background: rgba(255,255,255,0.05); border: 1px solid var(--border); color: var(--text-main); padding: 12px 20px; border-radius: 50px; font-size: 0.9rem; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: 0.3s; }
+        .nav-btn:hover, .nav-btn.active { background: var(--primary); border-color: var(--primary); box-shadow: 0 0 20px rgba(99, 102, 241, 0.4); transform: translateY(-2px); }
+
+        /* Forms */
+        .form-section { padding: 20px; display: none; animation: fadeIn 0.4s; }
+        .form-section.active { display: block; }
+        .input-group { margin-bottom: 20px; }
+        .input-label { display: block; color: var(--text-muted); margin-bottom: 8px; font-size: 0.9rem; }
+        .input-dark { width: 100%; background: #09090b; border: 1px solid var(--border); color: #fff; padding: 14px; border-radius: 12px; outline: none; transition: 0.3s; font-size: 1rem; }
+        .input-dark:focus { border-color: var(--primary); box-shadow: 0 0 10px rgba(99, 102, 241, 0.2); }
+        
+        .file-box { border: 2px dashed var(--border); border-radius: 15px; padding: 25px; text-align: center; cursor: pointer; position: relative; background: rgba(255,255,255,0.02); transition: 0.3s; overflow: hidden; }
+        .file-box:hover { border-color: var(--primary); background: rgba(99, 102, 241, 0.05); }
+        .file-box i { font-size: 2.5rem; color: var(--text-muted); margin-bottom: 10px; display: block; transition: 0.3s; }
+        .file-box input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+        .file-box.file-selected { border-color: var(--success); background: rgba(16, 185, 129, 0.1); }
+        .file-box.file-selected i { color: var(--success); transform: scale(1.1); }
+
+        /* Tasks & Grid */
+        .player-card { background: rgba(255,255,255,0.03); padding: 15px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 12px; }
+        .player-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .task-card { background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 15px; padding: 15px; margin-bottom: 15px; }
+        .task-header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+        .copy-box { display: flex; gap: 10px; background: #000; padding: 10px; border-radius: 10px; margin-bottom: 12px; align-items: center; border: 1px solid var(--border); }
+        .copy-url { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--primary); font-family: monospace; }
+        .ss-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+        .ss-item { height: 70px; border-radius: 10px; border: 1px solid var(--border); display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(0,0,0,0.3); position: relative; cursor: pointer; transition: 0.3s; }
+        .ss-item.has-file { border-color: var(--success); background: rgba(16, 185, 129, 0.1); }
+        .ss-item.has-file::after { content: '✔'; color: var(--success); font-size: 1.5rem; font-weight: bold; }
+
+        /* Buttons */
+        .btn { width: 100%; padding: 15px; border: none; border-radius: 12px; font-weight: 700; font-size: 1rem; cursor: pointer; transition: 0.2s; display: flex; justify-content: center; align-items: center; gap: 8px; text-transform: uppercase; letter-spacing: 1px; }
+        .btn-primary { background: linear-gradient(135deg, var(--primary), var(--accent)); color: white; box-shadow: 0 5px 20px rgba(99, 102, 241, 0.4); }
+        .btn-primary:active { transform: scale(0.98); }
+        .btn-prev { background: transparent; border: 1px solid var(--border); color: var(--text-muted); }
+        .btn-sm { padding: 6px 12px; font-size: 0.8rem; width: auto; border-radius: 8px; text-transform: none; }
+
+        /* Timer Messages */
+        .timer-box { text-align: center; padding: 40px 20px; background: rgba(239, 68, 68, 0.1); border: 1px solid var(--danger); border-radius: 15px; display: none; margin-top: 20px; animation: popIn 0.5s; }
+        .timer-box.upcoming { background: rgba(245, 158, 11, 0.1); border-color: var(--warning); }
+        .timer-icon { font-size: 3rem; margin-bottom: 10px; }
+        .timer-countdown { font-family: 'Rajdhani', monospace; font-size: 2rem; font-weight: bold; margin: 10px 0; letter-spacing: 2px; }
+
+        /* Result Boxes */
+        .result-box { background: rgba(255,255,255,0.05); border: 1px solid var(--border); border-radius: 15px; padding: 25px; margin-top: 25px; display: none; animation: fadeIn 0.5s; }
+        .leaderboard-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin-top: 20px; }
+        .leaderboard-table th { text-align: left; padding: 12px; background: rgba(255,255,255,0.05); color: var(--text-muted); }
+        .leaderboard-table td { padding: 12px; border-bottom: 1px solid var(--border); }
+        .lb-highlight { background: rgba(99, 102, 241, 0.2); border-left: 3px solid var(--primary); }
+        .lb-empty { color: var(--text-muted); font-style: italic; opacity: 0.6; }
+        .lb-team { display: flex; align-items: center; gap: 10px; }
+        .lb-logo { width: 35px; height: 35px; border-radius: 50%; object-fit: cover; border: 1px solid var(--border); }
+
+        /* Footer */
+        footer { background: #000; padding: 20px; text-align: center; border-top: 1px solid var(--border); margin-top: auto; }
+        .footer-text { color: var(--text-muted); font-size: 0.85rem; margin-bottom: 6px; }
+        .dev-credit { color: var(--accent); font-family: monospace; font-size: 0.9rem; letter-spacing: 1px; }
+
+        /* Modals */
+        .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.9); z-index: 2000; display: none; align-items: center; justify-content: center; padding: 20px; backdrop-filter: blur(10px); }
+        .modal-content { background: #18181b; width: 100%; max-width: 400px; padding: 30px; border-radius: 20px; border: 1px solid var(--primary); text-align: center; animation: popIn 0.3s; position: relative; box-shadow: 0 0 40px rgba(99, 102, 241, 0.4); }
+        .popup-img { width: 100%; border-radius: 12px; margin-bottom: 20px; max-height: 350px; object-fit: contain; box-shadow: 0 5px 15px rgba(0,0,0,0.5); }
+        .close-popup { position: absolute; top: 15px; right: 15px; font-size: 1.5rem; color: #fff; cursor: pointer; background: rgba(0,0,0,0.6); width: 35px; height: 35px; border-radius: 50%; line-height: 35px; text-align: center; }
+
+        /* Float Help */
+        .float-help { position: fixed; bottom: 30px; right: 20px; width: 55px; height: 55px; background: linear-gradient(135deg, #25D366, #128C7E); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-size: 1.8rem; box-shadow: 0 0 25px rgba(37, 211, 102, 0.5); z-index: 100; text-decoration: none; animation: pulse 2s infinite; }
+        
+        .loader-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 3000; display: none; justify-content: center; align-items: center; flex-direction: column; }
+        .spinner { width: 60px; height: 60px; border: 5px solid var(--border); border-top-color: var(--primary); border-radius: 50%; animation: spin 1s linear infinite; }
+        
+        @keyframes spin { to { transform: rotate(360deg); } }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes popIn { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- Banner -->
+        <header>
+            <div class="banner-container">
+                <img id="banner-img" class="banner-media" style="display:none;" alt="Tournament Banner">
+                <video id="banner-video" class="banner-media" autoplay loop muted playsinline style="display:none;">
+                    <source id="banner-source" src="" type="video/mp4">
+                </video>
+                
+                <!-- Live Banner Timer Badge -->
+                <div id="banner-timer-badge" class="banner-timer-badge" style="display:none;">
+                    <i class="ri-time-line"></i> <span id="banner-timer-text">Loading...</span>
+                </div>
+            </div>
+            
+            <!-- Music Control -->
+            <div class="music-btn" id="music-btn" onclick="toggleAudio()">
+                <i class="ri-volume-mute-fill"></i>
+            </div>
+
+            <div class="header-content">
+                <h1 class="tour-title" id="tour-title">Loading...</h1>
+                <p style="color: var(--text-muted); letter-spacing: 1px;">OFFICIAL REGISTRATION PORTAL</p>
+            </div>
+        </header>
+
+        <!-- Hidden Audio for Background Music -->
+        <audio id="bg-audio" loop preload="auto">
+            <source id="bg-audio-source" src="" type="audio/mp3">
+        </audio>
+
+        <!-- Nav -->
+        <div class="nav-actions">
+            <button class="nav-btn active" onclick="showSection('form')"><i class="ri-edit-2-line"></i> Register</button>
+            <button class="nav-btn" onclick="showSection('status')"><i class="ri-search-eye-line"></i> Check Status</button>
+            <button class="nav-btn" onclick="showSection('slot')"><i class="ri-user-location-line"></i> My Slot</button>
+        </div>
+
+        <!-- REGISTRATION SECTION -->
+        <div id="section-form" class="form-section active">
+            
+            <!-- 1. Closed Message (Manual/Ended) -->
+            <div id="reg-closed-msg" class="timer-box">
+                <i class="ri-close-circle-line timer-icon" style="color:var(--danger)"></i>
+                <h3 style="color:var(--danger)">REGISTRATION CLOSED</h3>
+                <p style="color:var(--text-muted);">Registration is currently unavailable.</p>
+            </div>
+
+            <!-- 2. Upcoming Message (Timer) -->
+            <div id="reg-upcoming-msg" class="timer-box upcoming">
+                <i class="ri-timer-line timer-icon" style="color:var(--warning)"></i>
+                <h3 style="color:var(--warning)">STARTS SOON</h3>
+                <p>Registration will open in:</p>
+                <div id="upcoming-timer" class="timer-countdown">00d 00h 00m 00s</div>
+                <p style="font-size:0.8rem; color:var(--text-muted);">Please wait for the timer to end.</p>
+            </div>
+
+            <!-- 3. Active Form -->
+            <form id="regForm" style="display:none;">
+                <div id="step-1">
+                    <h3 style="margin-bottom:20px; color:var(--primary);"><i class="ri-shield-user-line"></i> Team Information</h3>
+                    
+                    <div class="input-group">
+                        <label class="input-label">Team Name</label>
+                        <input type="text" id="teamName" class="input-dark" required placeholder="Enter your team name">
+                    </div>
+                    
+                    <div class="input-group">
+                        <label class="input-label">WhatsApp Number</label>
+                        <input type="number" id="whatsapp" class="input-dark" required placeholder="017xxxxxxxx">
+                    </div>
+                    
+                    <div class="input-group">
+                        <label class="input-label">Referral Number (Optional)</label>
+                        <input type="number" id="referral" class="input-dark" placeholder="Referral Phone Number">
+                    </div>
+                    
+                    <div class="input-group">
+                        <label class="input-label">Team Logo</label>
+                        <div class="file-box" id="logo-box">
+                            <i class="ri-image-add-line" id="logo-icon"></i>
+                            <p id="logo-text" style="color: var(--text-muted); font-size:0.9rem;">Tap to Upload Logo</p>
+                            <input type="file" id="teamLogo" accept="image/*" required onchange="handleLogoSelect(this)">
+                        </div>
+                    </div>
+                    
+                    <button type="button" class="btn btn-primary" onclick="nextStep(2)">Next Step &rarr;</button>
+                </div>
+
+                <div id="step-2" style="display: none;">
+                    <h3 style="margin-bottom:20px; color:var(--primary);"><i class="ri-group-line"></i> Player Information</h3>
+                    <div id="player-inputs">
+                        <!-- Generated via JS -->
+                    </div>
+                    <div style="display:flex; gap:15px; margin-top:20px;">
+                        <button type="button" class="btn btn-prev" style="width:40%" onclick="prevStep(1)">&larr; Back</button>
+                        <button type="button" class="btn btn-primary" style="width:60%" onclick="nextStep(3)">Next &rarr;</button>
+                    </div>
+                </div>
+
+                <div id="step-3" style="display: none;">
+                    <h3 style="margin-bottom:20px; color:var(--primary);"><i class="ri-task-line"></i> Mandatory Tasks</h3>
+                    <div id="task-list-container"></div>
+                    <div style="display:flex; gap:15px; margin-top:20px;">
+                        <button type="button" class="btn btn-prev" style="width:40%" onclick="prevStep(2)">&larr; Back</button>
+                        <button type="submit" class="btn btn-primary" style="width:60%">Submit Registration <i class="ri-send-plane-fill"></i></button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <!-- STATUS CHECKER -->
+        <div id="section-status" class="form-section">
+            <h3 class="text-center">Check Registration Status</h3>
+            <div class="input-group" style="margin-top: 20px;">
+                <input type="text" id="statusId" class="input-dark" placeholder="Enter Team Code">
+            </div>
+            <button class="btn btn-primary" onclick="checkStatus()">Check Now</button>
+            <div id="status-result" class="result-box"></div>
+        </div>
+
+        <!-- SLOT FINDER -->
+        <div id="section-slot" class="form-section">
+            <h3 class="text-center">Find My Slot</h3>
+            <div class="input-group" style="margin-top: 20px;">
+                <input type="text" id="slotId" class="input-dark" placeholder="Enter Team Code">
+            </div>
+            <button class="btn btn-primary" onclick="findSlot()">Find Slot & Leaderboard</button>
+            <div id="slot-result" class="result-box"></div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer>
+        <p class="footer-text">Sponsored by Level Up APP</p>
+        <p class="footer-text">All Copyright Reserved &copy; 2026</p>
+        <p class="dev-credit">Dev &lt;/&gt; by Shezin Boy</p>
+    </footer>
+
+    <!-- POPUP MODAL -->
+    <div id="popup-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-popup" onclick="document.getElementById('popup-modal').style.display='none'">&times;</span>
+            <img id="popup-image" src="" class="popup-img" style="display:none">
+            <h3 id="popup-title" style="margin-bottom:10px; color:var(--primary);">ANNOUNCEMENT</h3>
+            <p id="popup-msg" style="color:var(--text-muted); font-size:0.95rem; margin-bottom:15px;"></p>
+            <a id="popup-link" href="#" target="_blank" class="btn btn-primary" style="display:none">Learn More</a>
+        </div>
+    </div>
+
+    <!-- Referrals Modal -->
+    <div id="ref-modal" class="modal">
+        <div class="modal-content">
+            <h3>Referred Teams</h3>
+            <div id="ref-list" style="margin-top:15px; max-height:300px; overflow-y:auto; text-align:left;">Loading...</div>
+            <button class="btn btn-primary" style="margin-top:15px;" onclick="document.getElementById('ref-modal').style.display='none'">Close</button>
+        </div>
+    </div>
+
+    <!-- Success Modal -->
+    <div id="success-modal" class="modal">
+        <div class="modal-content">
+            <i class="ri-checkbox-circle-fill" style="font-size:4rem; color:var(--success); margin-bottom:15px;"></i>
+            <h2 style="margin-bottom:10px;">SUCCESS!</h2>
+            <p style="color:var(--text-muted);">Registration Complete. Save your code:</p>
+            <div style="background:#000; padding:15px; border-radius:12px; border:1px dashed var(--warning); margin:20px 0; font-family:monospace; color:var(--warning); font-size:1.4rem; letter-spacing:2px;" id="final-code">...</div>
+            <p style="font-size:0.8rem; color:var(--danger); margin-bottom:20px;"><i class="ri-screenshot-2-fill"></i> Screenshot this now!</p>
+            <button class="btn btn-primary" onclick="location.reload()">Done</button>
+        </div>
+    </div>
+
+    <!-- Floating Help -->
+    <a href="https://t.me/Blackmoney54" target="_blank" class="float-help"><i class="ri-customer-service-2-fill"></i></a>
+    <!-- Loader -->
+    <div id="loader" class="loader-overlay"><div class="spinner"></div><p style="color:white; margin-top:15px;">Processing...</p></div>
+
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-storage.js"></script>
+
+    <script>
+        const firebaseConfig = {
+             apiKey: "AIzaSyBhATVeER6lVomkHqfvbtcM8j-xhLR8ZyY",
+            authDomain: "ff-cash-587aa.firebaseapp.com",
+            projectId: "ff-cash-587aa",
+            storageBucket: "ff-cash-587aa.appspot.com",
+            messagingSenderId: "290002545011",
+            appId: "1:290002545011:android:37e5b9ea224a3efaf83d06",
+            databaseURL: "https://ff-cash-587aa-default-rtdb.firebaseio.com"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+        const storage = firebase.storage();
+
+        let config = { title: "TOURNAMENT", banner: "", tasks: [], regOpen: true };
+        let timerInterval = null;
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            await fetchSettings();
+            generatePlayerInputs();
+            renderTasks();
+            
+            // Interaction listeners for audio
+            ['click', 'touchstart', 'scroll', 'keydown'].forEach(evt => 
+                document.addEventListener(evt, initAudio, { once: true })
+            );
+        });
+
+        // --- AUDIO LOGIC ---
+        function initAudio() {
+            const audio = document.getElementById('bg-audio');
+            const btn = document.getElementById('music-btn');
+            if(audio.src && audio.paused) {
+                audio.volume = 0.4;
+                const playPromise = audio.play();
+                if (playPromise !== undefined) {
+                    playPromise.then(_ => {
+                        btn.classList.add('playing');
+                        btn.innerHTML = '<i class="ri-music-fill"></i>';
+                        // Remove all listeners once played
+                        ['click', 'touchstart', 'scroll', 'keydown'].forEach(evt => 
+                            document.removeEventListener(evt, initAudio)
+                        );
+                    }).catch(error => {
+                        console.log("Autoplay waiting for more interaction.");
+                    });
+                }
+            }
+        }
+
+        function toggleAudio() {
+            const audio = document.getElementById('bg-audio');
+            const btn = document.getElementById('music-btn');
+            if(!audio.src) return;
+            if (audio.paused) {
+                audio.volume = 0.4;
+                audio.play();
+                btn.classList.add('playing');
+                btn.innerHTML = '<i class="ri-music-fill"></i>';
+            } else {
+                audio.pause();
+                btn.classList.remove('playing');
+                btn.innerHTML = '<i class="ri-volume-mute-fill"></i>';
+            }
+        }
+
+        async function fetchSettings() {
+            try {
+                const doc = await db.collection('settings').doc('config').get();
+                if(doc.exists) {
+                    const d = doc.data();
+                    
+                    if(d.tournamentName) document.getElementById('tour-title').innerText = d.tournamentName;
+                    
+                    // Banner Logic
+                    if(d.bannerUrl) { 
+                        const isVideo = d.bannerUrl.includes('.mp4') || d.bannerUrl.includes('.webm');
+                        if (isVideo) {
+                            const v = document.getElementById('banner-video');
+                            v.src = d.bannerUrl; v.style.display = 'block'; v.load();
+                            document.getElementById('banner-img').style.display = 'none';
+                        } else {
+                            const img = document.getElementById('banner-img');
+                            img.src = d.bannerUrl; img.style.display = 'block';
+                            document.getElementById('banner-video').style.display = 'none';
+                        }
+                    }
+
+                    // Background Music
+                    if(d.bgmUrl) {
+                        const audio = document.getElementById('bg-audio');
+                        audio.src = d.bgmUrl;
+                        audio.load();
+                    }
+
+                    if(d.tasks) config.tasks = d.tasks;
+                    
+                    // --- TIMER LOGIC START ---
+                    const regForm = document.getElementById('regForm');
+                    const msgClosed = document.getElementById('reg-closed-msg');
+                    const msgUpcoming = document.getElementById('reg-upcoming-msg');
+                    const bannerBadge = document.getElementById('banner-timer-badge');
+                    const bannerText = document.getElementById('banner-timer-text');
+
+                    // If manually closed by admin
+                    if(d.regOpen === false) {
+                        regForm.style.display = 'none';
+                        msgUpcoming.style.display = 'none';
+                        msgClosed.style.display = 'block';
+                        if(bannerBadge) {
+                            bannerBadge.style.display = 'flex';
+                            bannerBadge.className = 'banner-timer-badge closed';
+                            bannerText.innerText = 'CLOSED';
+                        }
+                    } else if (d.regStartTime && d.regEndTime) {
+                        // If times are set, use auto timer
+                        startCountdown(d.regStartTime, d.regEndTime);
+                    } else {
+                        // Default Open
+                        regForm.style.display = 'block';
+                        msgUpcoming.style.display = 'none';
+                        msgClosed.style.display = 'none';
+                        if(bannerBadge) bannerBadge.style.display = 'none';
+                    }
+                    // --- TIMER LOGIC END ---
+
+                    if(d.popup && d.popup.enabled) {
+                        if(d.popup.imageUrl) { document.getElementById('popup-image').src = d.popup.imageUrl; document.getElementById('popup-image').style.display = 'block'; }
+                        if(d.popup.msg) document.getElementById('popup-msg').innerText = d.popup.msg;
+                        if(d.popup.link) { document.getElementById('popup-link').href = d.popup.link; document.getElementById('popup-link').style.display = 'inline-block'; }
+                        document.getElementById('popup-modal').style.display = 'flex';
+                    }
+                }
+            } catch(e) { console.error("Config Error:", e); }
+        }
+
+        function startCountdown(startISO, endISO) {
+            const regForm = document.getElementById('regForm');
+            const msgClosed = document.getElementById('reg-closed-msg');
+            const msgUpcoming = document.getElementById('reg-upcoming-msg');
+            const upTimer = document.getElementById('upcoming-timer');
+            const bannerBadge = document.getElementById('banner-timer-badge');
+            const bannerText = document.getElementById('banner-timer-text');
+
+            const start = new Date(startISO).getTime();
+            const end = new Date(endISO).getTime();
+
+            if(timerInterval) clearInterval(timerInterval);
+
+            function update() {
+                const now = new Date().getTime();
+
+                if (now < start) {
+                    // UPCOMING
+                    regForm.style.display = 'none';
+                    msgClosed.style.display = 'none';
+                    msgUpcoming.style.display = 'block';
+                    bannerBadge.style.display = 'flex';
+                    bannerBadge.className = 'banner-timer-badge upcoming';
+                    
+                    const dist = start - now;
+                    const text = formatTime(dist);
+                    upTimer.innerText = text;
+                    bannerText.innerText = "Starts: " + text;
+
+                } else if (now >= start && now <= end) {
+                    // ACTIVE / OPEN
+                    regForm.style.display = 'block';
+                    msgClosed.style.display = 'none';
+                    msgUpcoming.style.display = 'none';
+                    bannerBadge.style.display = 'flex';
+                    bannerBadge.className = 'banner-timer-badge active';
+                    
+                    const dist = end - now;
+                    bannerText.innerText = "Ends: " + formatTime(dist);
+
+                } else {
+                    // ENDED
+                    regForm.style.display = 'none';
+                    msgUpcoming.style.display = 'none';
+                    msgClosed.style.display = 'block';
+                    bannerBadge.style.display = 'flex';
+                    bannerBadge.className = 'banner-timer-badge closed';
+                    bannerText.innerText = "ENDED";
+                    clearInterval(timerInterval);
+                }
+            }
+
+            update(); 
+            timerInterval = setInterval(update, 1000);
+        }
+
+        function formatTime(ms) {
+            const d = Math.floor(ms / (1000 * 60 * 60 * 24));
+            const h = Math.floor((ms % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const m = Math.floor((ms % (1000 * 60 * 60)) / (1000 * 60));
+            const s = Math.floor((ms % (1000 * 60)) / 1000);
+            return `${d}d ${h}h ${m}m ${s}s`;
+        }
+
+        // --- OTHER FUNCTIONS (Same) ---
+        function handleLogoSelect(input) {
+            const box = document.getElementById('logo-box');
+            const icon = document.getElementById('logo-icon');
+            if (input.files && input.files[0]) {
+                box.classList.add('file-selected');
+                icon.className = 'ri-check-line';
+                document.getElementById('logo-text').innerText = input.files[0].name;
+            }
+        }
+
+        function handleTaskSSSelect(input) {
+            const box = input.parentElement;
+            if(input.files && input.files[0]) box.classList.add('has-file');
+        }
+
+        async function findSlot() {
+            const id = document.getElementById('slotId').value.trim();
+            const resBox = document.getElementById('slot-result');
+            if(!id) return alert("Enter Team Code");
+            resBox.style.display = 'block'; resBox.innerHTML = '<div style="text-align:center;"><div class="spinner" style="margin:auto;width:30px;height:30px;"></div><p>Searching...</p></div>';
+            try {
+                const regDoc = await db.collection('registrations').doc(id).get();
+                if(!regDoc.exists) { resBox.innerHTML = '<span style="color:var(--danger)">Team Not Found</span>'; return; }
+                const regData = regDoc.data();
+                if(regData.status === 'banned') { resBox.innerHTML = `<h3 style="color:var(--danger)">TEAM BANNED</h3><p>Reason: ${regData.banReason}</p>`; return; }
+                if(regData.status === 'approved' && !regData.currentPlacement) { resBox.innerHTML = `<div style="text-align:center; padding:15px; border:1px solid var(--warning); border-radius:10px; background:rgba(245, 158, 11, 0.1);"><h3 style="color:var(--warning)">Waiting List</h3><p>Your team is approved but not yet assigned to a group. Please wait.</p></div>`; return; }
+                if(!regData.currentPlacement) { resBox.innerHTML = 'Slot Not Assigned'; return; }
+                const { tournamentId, roundId, groupId, slot } = regData.currentPlacement;
+                const roundDoc = await db.collection('tournaments').doc(tournamentId).collection('rounds').doc(roundId).get();
+                const groupRef = db.collection('tournaments').doc(tournamentId).collection('rounds').doc(roundId).collection('groups').doc(groupId);
+                const groupDoc = await groupRef.get();
+                if(!groupDoc.exists) { resBox.innerHTML = '<span style="color:var(--danger)">Group Not Found.</span>'; return; }
+                const gData = groupDoc.data();
+                const teamsSnap = await groupRef.collection('teams').get();
+                const teamsMap = {};
+                teamsSnap.forEach(t => { const d = t.data(); teamsMap[d.slotNumber] = d; });
+                let lbHtml = `<table class="leaderboard-table"><thead><tr><th>#</th><th>Team</th><th>KP</th><th>PP</th><th>Total</th></tr></thead><tbody>`;
+                for(let i = 1; i <= 12; i++) {
+                    const team = teamsMap[i];
+                    if (team) {
+                        const total = (team.killPoints||0) + (team.positionPoints||0);
+                        const isMyTeam = team.teamId === id;
+                        lbHtml += `<tr class="${isMyTeam ? 'lb-highlight' : ''}"><td>${i}</td><td><div class="lb-team"><img src="${team.teamLogoUrl}" class="lb-logo"> ${team.teamName}</div></td><td>${team.killPoints||0}</td><td>${team.positionPoints||0}</td><td><strong>${total}</strong></td></tr>`;
+                    } else { lbHtml += `<tr><td>${i}</td><td class="lb-empty">Empty Slot</td><td>-</td><td>-</td><td>-</td></tr>`; }
+                }
+                lbHtml += `</tbody></table>`;
+                let dlBtn = gData.showLeaderboardImage && gData.leaderboardImage ? `<a href="${gData.leaderboardImage}" target="_blank" class="btn btn-primary" style="margin-top:15px; text-decoration:none; display:block; text-align:center;"><i class="ri-download-cloud-2-line"></i> Download Leaderboard</a>` : '';
+                resBox.innerHTML = `<div style="border-bottom:1px solid var(--border); padding-bottom:10px; margin-bottom:10px;"><h3 style="color:var(--primary)">${roundDoc.data().roundName} - Group ${gData.groupName}</h3>${gData.adminNotice ? `<div style="background:rgba(245, 158, 11, 0.15); color:var(--warning); padding:10px; border-radius:8px; margin-top:5px; font-size:0.9rem;"><i class="ri-megaphone-fill"></i> ${gData.adminNotice}</div>` : ''}</div><div style="display:flex; justify-content:center; gap:10px; margin-bottom:10px;"><span style="background:#000; padding:8px 20px; border-radius:8px; border:1px solid var(--border);">My Slot: <strong style="color:var(--success)">#${slot}</strong></span>${gData.communityUrl ? `<a href="${gData.communityUrl}" target="_blank" class="btn btn-sm btn-primary" style="text-decoration:none;">Join Group</a>` : ''}</div>${lbHtml}${dlBtn}`;
+            } catch(e) { console.error(e); resBox.innerHTML = 'Error loading data'; }
+        }
+
+        async function checkStatus() {
+            const id = document.getElementById('statusId').value.trim();
+            const resBox = document.getElementById('status-result');
+            if(!id) return alert("Enter Code");
+            resBox.style.display = 'block'; resBox.innerHTML = 'Checking...';
+            try {
+                const doc = await db.collection('registrations').doc(id).get();
+                if(!doc.exists) { resBox.innerHTML = '<span style="color:var(--danger)">Team Not Found</span>'; return; }
+                const d = doc.data();
+                const refCount = (await db.collection('registrations').where('referralNumber', '==', d.whatsappNumber).get()).size;
+                const color = d.status==='approved'?'var(--success)':d.status==='rejected'?'var(--danger)':'var(--warning)';
+                resBox.innerHTML = `<div style="display:flex; align-items:center; gap:15px; border-bottom:1px solid var(--border); padding-bottom:15px; margin-bottom:15px;"><img src="${d.teamLogoUrl}" style="width:65px; height:65px; border-radius:12px; object-fit:cover; border:2px solid ${color}"><div><h3 style="margin:0; line-height:1.2">${d.teamName}</h3><span style="color:${color}; font-weight:bold; font-size:0.9rem; letter-spacing:1px;">${d.status.toUpperCase()}</span></div></div><p style="font-size:0.9rem; color:var(--text-muted)"><strong>Submitted:</strong> ${d.submittedAt ? new Date(d.submittedAt.seconds*1000).toLocaleString() : 'N/A'}</p>${d.rejectionReason ? `<p style="color:var(--danger); margin-top:5px;">Reason: ${d.rejectionReason}</p>` : ''}<div style="background:rgba(255,255,255,0.05); padding:15px; border-radius:12px; margin-top:15px; border:1px solid var(--border);"><p style="margin-bottom:5px; color:var(--text-muted); font-size:0.85rem;">YOUR REFERRAL ID</p><div style="display:flex; justify-content:space-between; align-items:center; background:#000; padding:8px 12px; border-radius:8px; margin-bottom:10px;"><span style="font-family:monospace; font-size:1.1rem; color:var(--accent);">${d.whatsappNumber}</span><i class="ri-file-copy-line" onclick="navigator.clipboard.writeText('${d.whatsappNumber}')" style="cursor:pointer; color:var(--text-muted);"></i></div><p style="font-size:0.9rem;"><strong>Total Referred:</strong> ${refCount} Teams</p><button class="btn btn-sm btn-primary" style="width:100%; margin-top:10px;" onclick="viewReferrals('${d.whatsappNumber}')">View Referral List</button></div>`;
+            } catch(e) { resBox.innerHTML='Error'; }
+        }
+
+        async function viewReferrals(num) {
+            document.getElementById('ref-modal').style.display='flex';
+            const list = document.getElementById('ref-list'); list.innerHTML='Loading...';
+            const snap = await db.collection('registrations').where('referralNumber','==',num).get();
+            list.innerHTML='';
+            if(snap.empty) list.innerHTML='No referrals found.';
+            snap.forEach(d => { const dt = d.data(); list.innerHTML+=`<div style="display:flex; align-items:center; gap:10px; padding:10px; background:rgba(255,255,255,0.05); margin-bottom:5px; border-radius:8px; border:1px solid var(--border);"><img src="${dt.teamLogoUrl}" style="width:35px; height:35px; border-radius:50%; object-fit:cover;"> <span style="font-weight:600">${dt.teamName}</span></div>`; });
+        }
+
+        function showSection(id) { document.querySelectorAll('.form-section').forEach(s=>s.classList.remove('active')); document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active')); document.getElementById('section-'+id).classList.add('active'); event.target.closest('.nav-btn').classList.add('active'); }
+        function nextStep(s) { document.getElementById('step-'+(s-1)).style.display='none'; document.getElementById('step-'+s).style.display='block'; }
+        function prevStep(s) { document.getElementById('step-'+(s+1)).style.display='none'; document.getElementById('step-'+s).style.display='block'; }
+        function generatePlayerInputs() { document.getElementById('player-inputs').innerHTML = ['IGL','Player 2','Player 3','Player 4','Sub'].map(r=>`<div class="player-card"><p style="color:var(--primary); font-size:0.85rem; font-weight:600; margin-bottom:8px;">${r}</p><div class="player-grid"><input class="input-dark p-name" placeholder="Name" required><input class="input-dark p-uid" placeholder="UID" required></div></div>`).join(''); }
+        function renderTasks() { document.getElementById('task-list-container').innerHTML = config.tasks.map(t=>`<div class="task-card"><div class="task-header"><i class="ri-link"></i> <h4>${t.title}</h4></div><div class="copy-box"><span class="copy-url">${t.url}</span><button class="btn btn-sm btn-primary" onclick="navigator.clipboard.writeText('${t.url}')">Copy</button></div><div class="ss-grid">${[1,2,3,4].map(i=>`<div class="ss-item" onclick="this.querySelector('input').click()"><span>${i}</span><input type="file" class="task-ss" data-tid="${t.id}" accept="image/*" onchange="handleTaskSSSelect(this)" style="position:absolute;inset:0;opacity:0;cursor:pointer;"></div>`).join('')}</div></div>`).join(''); }
+
+        document.getElementById('regForm').addEventListener('submit', async(e)=>{
+            e.preventDefault();
+            document.getElementById('loader').style.display='flex';
+            try {
+                const tid = db.collection('registrations').doc().id;
+                const logoRef = storage.ref(`logos/${tid}`); await logoRef.put(document.getElementById('teamLogo').files[0]);
+                const logoUrl = await logoRef.getDownloadURL();
+                
+                const ssData = {};
+                for(const inp of document.querySelectorAll('.task-ss')) {
+                    if(inp.files[0]) {
+                        const k = inp.dataset.tid; if(!ssData[k]) ssData[k]=[];
+                        const r = storage.ref(`ss/${tid}/${k}_${Math.random()}`); await r.put(inp.files[0]);
+                        ssData[k].push(await r.getDownloadURL());
+                    }
+                }
+                const players=[]; const ns=document.querySelectorAll('.p-name'); const us=document.querySelectorAll('.p-uid');
+                ns.forEach((n,i)=>players.push({name:n.value, uid:us[i].value, role:['IGL','P2','P3','P4','Sub'][i]}));
+
+                await db.collection('registrations').doc(tid).set({
+                    teamId: tid, teamName: document.getElementById('teamName').value,
+                    whatsappNumber: document.getElementById('whatsapp').value, referralNumber: document.getElementById('referral').value,
+                    teamLogoUrl: logoUrl, players: players, taskScreenshots: ssData, status: 'pending', submittedAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
+                document.getElementById('loader').style.display='none'; document.getElementById('final-code').innerText=tid; document.getElementById('success-modal').style.display='flex';
+            } catch(e) { alert("Error: " + e.message); document.getElementById('loader').style.display='none'; }
+        });
+    </script>
+</body>
+</html>
