@@ -344,13 +344,11 @@
             generatePlayerInputs();
             renderTasks();
             
-            // Interaction listeners for audio
             ['click', 'touchstart', 'scroll', 'keydown'].forEach(evt => 
                 document.addEventListener(evt, initAudio, { once: true })
             );
         });
 
-        // --- AUDIO LOGIC ---
         function initAudio() {
             const audio = document.getElementById('bg-audio');
             const btn = document.getElementById('music-btn');
@@ -361,13 +359,10 @@
                     playPromise.then(_ => {
                         btn.classList.add('playing');
                         btn.innerHTML = '<i class="ri-music-fill"></i>';
-                        // Remove all listeners once played
                         ['click', 'touchstart', 'scroll', 'keydown'].forEach(evt => 
                             document.removeEventListener(evt, initAudio)
                         );
-                    }).catch(error => {
-                        console.log("Autoplay waiting for more interaction.");
-                    });
+                    }).catch(error => {});
                 }
             }
         }
@@ -396,78 +391,69 @@
                     
                     if(d.tournamentName) document.getElementById('tour-title').innerText = d.tournamentName;
                     
-                    // Banner Logic
                     if(d.bannerUrl) { 
                         const isVideo = d.bannerUrl.includes('.mp4') || d.bannerUrl.includes('.webm');
                         if (isVideo) {
-                            const v = document.getElementById('banner-video');
-                            v.src = d.bannerUrl; v.style.display = 'block'; v.load();
+                            document.getElementById('banner-video').src = d.bannerUrl;
+                            document.getElementById('banner-video').style.display = 'block';
                             document.getElementById('banner-img').style.display = 'none';
                         } else {
-                            const img = document.getElementById('banner-img');
-                            img.src = d.bannerUrl; img.style.display = 'block';
+                            document.getElementById('banner-img').src = d.bannerUrl;
+                            document.getElementById('banner-img').style.display = 'block';
                             document.getElementById('banner-video').style.display = 'none';
                         }
                     }
 
-                    // Background Music
-                    if(d.bgmUrl) {
-                        const audio = document.getElementById('bg-audio');
-                        audio.src = d.bgmUrl;
-                        audio.load();
-                    }
-
+                    if(d.bgmUrl) document.getElementById('bg-audio').src = d.bgmUrl;
                     if(d.tasks) config.tasks = d.tasks;
                     
-                    // --- TIMER LOGIC START ---
+                    // --- TIMER LOGIC (FIXED) ---
                     const regForm = document.getElementById('regForm');
                     const msgClosed = document.getElementById('reg-closed-msg');
                     const msgUpcoming = document.getElementById('reg-upcoming-msg');
-                    const bannerBadge = document.getElementById('banner-timer-badge');
-                    const bannerText = document.getElementById('banner-timer-text');
 
-                    // If manually closed by admin
+                    // Convert Firestore Timestamps to JS Date objects. If they don't exist, they'll be null.
+                    const startTime = d.regStartTime ? d.regStartTime.toDate() : null;
+                    const endTime = d.regEndTime ? d.regEndTime.toDate() : null;
+
+                    // 1. Manual override by admin is the highest priority.
                     if(d.regOpen === false) {
                         regForm.style.display = 'none';
                         msgUpcoming.style.display = 'none';
                         msgClosed.style.display = 'block';
-                        if(bannerBadge) {
-                            bannerBadge.style.display = 'flex';
-                            bannerBadge.className = 'banner-timer-badge closed';
-                            bannerText.innerText = 'CLOSED';
-                        }
-                    } else if (d.regStartTime && d.regEndTime) {
-                        // If times are set, use auto timer
-                        startCountdown(d.regStartTime, d.regEndTime);
-                    } else {
-                        // Default Open
+                        updateBannerBadge('closed');
+                    } 
+                    // 2. If not manually closed, check if a valid time range is set.
+                    else if (startTime && endTime) {
+                        startCountdown(startTime, endTime);
+                    } 
+                    // 3. If no manual close and no timer, registration is open by default.
+                    else {
                         regForm.style.display = 'block';
                         msgUpcoming.style.display = 'none';
                         msgClosed.style.display = 'none';
-                        if(bannerBadge) bannerBadge.style.display = 'none';
+                        updateBannerBadge('active', 'OPEN'); // Show it's open
                     }
-                    // --- TIMER LOGIC END ---
+                    // --- END OF FIX ---
 
                     if(d.popup && d.popup.enabled) {
                         if(d.popup.imageUrl) { document.getElementById('popup-image').src = d.popup.imageUrl; document.getElementById('popup-image').style.display = 'block'; }
                         if(d.popup.msg) document.getElementById('popup-msg').innerText = d.popup.msg;
-                        if(d.popup.link) { document.getElementById('popup-link').href = d.popup.link; document.getElementById('popup-link').style.display = 'inline-block'; }
+                        if(d.popup.link) { document.getElementById('popup-link').href = d.popup.link; document.getElementById('popup-link').style.display = 'flex'; }
                         document.getElementById('popup-modal').style.display = 'flex';
                     }
                 }
             } catch(e) { console.error("Config Error:", e); }
         }
 
-        function startCountdown(startISO, endISO) {
+        function startCountdown(startDateObj, endDateObj) {
             const regForm = document.getElementById('regForm');
             const msgClosed = document.getElementById('reg-closed-msg');
             const msgUpcoming = document.getElementById('reg-upcoming-msg');
             const upTimer = document.getElementById('upcoming-timer');
-            const bannerBadge = document.getElementById('banner-timer-badge');
-            const bannerText = document.getElementById('banner-timer-text');
 
-            const start = new Date(startISO).getTime();
-            const end = new Date(endISO).getTime();
+            const start = startDateObj.getTime();
+            const end = endDateObj.getTime();
 
             if(timerInterval) clearInterval(timerInterval);
 
@@ -479,39 +465,41 @@
                     regForm.style.display = 'none';
                     msgClosed.style.display = 'none';
                     msgUpcoming.style.display = 'block';
-                    bannerBadge.style.display = 'flex';
-                    bannerBadge.className = 'banner-timer-badge upcoming';
-                    
                     const dist = start - now;
                     const text = formatTime(dist);
                     upTimer.innerText = text;
-                    bannerText.innerText = "Starts: " + text;
-
+                    updateBannerBadge('upcoming', "Starts: " + text);
                 } else if (now >= start && now <= end) {
                     // ACTIVE / OPEN
                     regForm.style.display = 'block';
                     msgClosed.style.display = 'none';
                     msgUpcoming.style.display = 'none';
-                    bannerBadge.style.display = 'flex';
-                    bannerBadge.className = 'banner-timer-badge active';
-                    
                     const dist = end - now;
-                    bannerText.innerText = "Ends: " + formatTime(dist);
-
+                    updateBannerBadge('active', "Ends: " + formatTime(dist));
                 } else {
                     // ENDED
                     regForm.style.display = 'none';
                     msgUpcoming.style.display = 'none';
                     msgClosed.style.display = 'block';
-                    bannerBadge.style.display = 'flex';
-                    bannerBadge.className = 'banner-timer-badge closed';
-                    bannerText.innerText = "ENDED";
+                    updateBannerBadge('closed', "ENDED");
                     clearInterval(timerInterval);
                 }
             }
 
             update(); 
             timerInterval = setInterval(update, 1000);
+        }
+
+        function updateBannerBadge(state, text) {
+            const bannerBadge = document.getElementById('banner-timer-badge');
+            const bannerText = document.getElementById('banner-timer-text');
+            if (state === 'none') {
+                bannerBadge.style.display = 'none';
+                return;
+            }
+            bannerBadge.style.display = 'flex';
+            bannerBadge.className = `banner-timer-badge ${state}`; // state can be 'upcoming', 'active', or 'closed'
+            bannerText.innerText = text;
         }
 
         function formatTime(ms) {
@@ -522,55 +510,61 @@
             return `${d}d ${h}h ${m}m ${s}s`;
         }
 
-        // --- OTHER FUNCTIONS (Same) ---
         function handleLogoSelect(input) {
             const box = document.getElementById('logo-box');
-            const icon = document.getElementById('logo-icon');
             if (input.files && input.files[0]) {
                 box.classList.add('file-selected');
-                icon.className = 'ri-check-line';
+                document.getElementById('logo-icon').className = 'ri-check-line';
                 document.getElementById('logo-text').innerText = input.files[0].name;
             }
         }
 
         function handleTaskSSSelect(input) {
-            const box = input.parentElement;
-            if(input.files && input.files[0]) box.classList.add('has-file');
+            if(input.files && input.files[0]) input.parentElement.classList.add('has-file');
         }
-
+        
         async function findSlot() {
             const id = document.getElementById('slotId').value.trim();
             const resBox = document.getElementById('slot-result');
             if(!id) return alert("Enter Team Code");
             resBox.style.display = 'block'; resBox.innerHTML = '<div style="text-align:center;"><div class="spinner" style="margin:auto;width:30px;height:30px;"></div><p>Searching...</p></div>';
+            
             try {
                 const regDoc = await db.collection('registrations').doc(id).get();
                 if(!regDoc.exists) { resBox.innerHTML = '<span style="color:var(--danger)">Team Not Found</span>'; return; }
+                
                 const regData = regDoc.data();
+                if(regData.latestStatus === 'eliminated') { resBox.innerHTML = `<div style="background:rgba(239, 68, 68, 0.1); border:1px solid var(--danger); padding:20px; text-align:center; border-radius:12px;"><h2 style="color:var(--danger); margin-bottom:10px;"><i class="ri-close-circle-line"></i> ELIMINATED</h2><p style="color:var(--text-muted)">You did not qualify for the next round. Thank you for participating.</p></div>`; return; }
                 if(regData.status === 'banned') { resBox.innerHTML = `<h3 style="color:var(--danger)">TEAM BANNED</h3><p>Reason: ${regData.banReason}</p>`; return; }
-                if(regData.status === 'approved' && !regData.currentPlacement) { resBox.innerHTML = `<div style="text-align:center; padding:15px; border:1px solid var(--warning); border-radius:10px; background:rgba(245, 158, 11, 0.1);"><h3 style="color:var(--warning)">Waiting List</h3><p>Your team is approved but not yet assigned to a group. Please wait.</p></div>`; return; }
-                if(!regData.currentPlacement) { resBox.innerHTML = 'Slot Not Assigned'; return; }
+                
+                if(!regData.currentPlacement) {
+                    if(regData.latestStatus === 'qualified') resBox.innerHTML = `<div style="background:rgba(16, 185, 129, 0.1); border:1px solid var(--success); padding:20px; text-align:center; border-radius:12px;"><h2 style="color:var(--success); margin-bottom:10px;"><i class="ri-check-double-line"></i> QUALIFIED!</h2><p style="color:var(--text-muted)">Congratulations! You are waiting for the next round's slot assignment.</p></div>`;
+                    else if (regData.status === 'approved' || regData.status === 'invited') resBox.innerHTML = `<div style="text-align:center; padding:15px; border:1px solid var(--warning); border-radius:10px; background:rgba(245, 158, 11, 0.1);"><h3 style="color:var(--warning)">Waiting List</h3><p>Your team is approved but not yet assigned to a group. Please wait.</p></div>`;
+                    else resBox.innerHTML = 'এখনো গ্রুপে বাছাই করা হয়নি অনুগ্রহ করে অপেক্ষা করুন | যেকোনো সমস্যায় এডমিনের সাথে যোগাযোগ করুন  ';
+                    return;
+                }
+
                 const { tournamentId, roundId, groupId, slot } = regData.currentPlacement;
                 const roundDoc = await db.collection('tournaments').doc(tournamentId).collection('rounds').doc(roundId).get();
                 const groupRef = db.collection('tournaments').doc(tournamentId).collection('rounds').doc(roundId).collection('groups').doc(groupId);
                 const groupDoc = await groupRef.get();
                 if(!groupDoc.exists) { resBox.innerHTML = '<span style="color:var(--danger)">Group Not Found.</span>'; return; }
+                
                 const gData = groupDoc.data();
-                const teamsSnap = await groupRef.collection('teams').get();
-                const teamsMap = {};
-                teamsSnap.forEach(t => { const d = t.data(); teamsMap[d.slotNumber] = d; });
+                const teamsSnap = await groupRef.collection('teams').orderBy('slotNumber').get();
+                
                 let lbHtml = `<table class="leaderboard-table"><thead><tr><th>#</th><th>Team</th><th>KP</th><th>PP</th><th>Total</th></tr></thead><tbody>`;
-                for(let i = 1; i <= 12; i++) {
-                    const team = teamsMap[i];
-                    if (team) {
-                        const total = (team.killPoints||0) + (team.positionPoints||0);
-                        const isMyTeam = team.teamId === id;
-                        lbHtml += `<tr class="${isMyTeam ? 'lb-highlight' : ''}"><td>${i}</td><td><div class="lb-team"><img src="${team.teamLogoUrl}" class="lb-logo"> ${team.teamName}</div></td><td>${team.killPoints||0}</td><td>${team.positionPoints||0}</td><td><strong>${total}</strong></td></tr>`;
-                    } else { lbHtml += `<tr><td>${i}</td><td class="lb-empty">Empty Slot</td><td>-</td><td>-</td><td>-</td></tr>`; }
-                }
+                if(teamsSnap.empty) lbHtml += `<tr><td colspan="5" class="lb-empty" style="text-align:center;">Leaderboard not available yet.</td></tr>`;
+                else teamsSnap.forEach(teamDoc => {
+                    const team = teamDoc.data(); const total = (team.killPoints||0) + (team.positionPoints||0);
+                    lbHtml += `<tr class="${team.teamId === id ? 'lb-highlight' : ''}"><td>${team.slotNumber}</td><td><div class="lb-team"><img src="${team.teamLogoUrl}" class="lb-logo"> ${team.teamName}</div></td><td>${team.killPoints||0}</td><td>${team.positionPoints||0}</td><td><strong>${total}</strong></td></tr>`;
+                });
                 lbHtml += `</tbody></table>`;
+                
                 let dlBtn = gData.showLeaderboardImage && gData.leaderboardImage ? `<a href="${gData.leaderboardImage}" target="_blank" class="btn btn-primary" style="margin-top:15px; text-decoration:none; display:block; text-align:center;"><i class="ri-download-cloud-2-line"></i> Download Leaderboard</a>` : '';
+                
                 resBox.innerHTML = `<div style="border-bottom:1px solid var(--border); padding-bottom:10px; margin-bottom:10px;"><h3 style="color:var(--primary)">${roundDoc.data().roundName} - Group ${gData.groupName}</h3>${gData.adminNotice ? `<div style="background:rgba(245, 158, 11, 0.15); color:var(--warning); padding:10px; border-radius:8px; margin-top:5px; font-size:0.9rem;"><i class="ri-megaphone-fill"></i> ${gData.adminNotice}</div>` : ''}</div><div style="display:flex; justify-content:center; gap:10px; margin-bottom:10px;"><span style="background:#000; padding:8px 20px; border-radius:8px; border:1px solid var(--border);">My Slot: <strong style="color:var(--success)">#${slot}</strong></span>${gData.communityUrl ? `<a href="${gData.communityUrl}" target="_blank" class="btn btn-sm btn-primary" style="text-decoration:none;">Join Group</a>` : ''}</div>${lbHtml}${dlBtn}`;
+
             } catch(e) { console.error(e); resBox.innerHTML = 'Error loading data'; }
         }
 
@@ -602,7 +596,7 @@
         function nextStep(s) { document.getElementById('step-'+(s-1)).style.display='none'; document.getElementById('step-'+s).style.display='block'; }
         function prevStep(s) { document.getElementById('step-'+(s+1)).style.display='none'; document.getElementById('step-'+s).style.display='block'; }
         function generatePlayerInputs() { document.getElementById('player-inputs').innerHTML = ['IGL','Player 2','Player 3','Player 4','Sub'].map(r=>`<div class="player-card"><p style="color:var(--primary); font-size:0.85rem; font-weight:600; margin-bottom:8px;">${r}</p><div class="player-grid"><input class="input-dark p-name" placeholder="Name" required><input class="input-dark p-uid" placeholder="UID" required></div></div>`).join(''); }
-        function renderTasks() { document.getElementById('task-list-container').innerHTML = config.tasks.map(t=>`<div class="task-card"><div class="task-header"><i class="ri-link"></i> <h4>${t.title}</h4></div><div class="copy-box"><span class="copy-url">${t.url}</span><button class="btn btn-sm btn-primary" onclick="navigator.clipboard.writeText('${t.url}')">Copy</button></div><div class="ss-grid">${[1,2,3,4].map(i=>`<div class="ss-item" onclick="this.querySelector('input').click()"><span>${i}</span><input type="file" class="task-ss" data-tid="${t.id}" accept="image/*" onchange="handleTaskSSSelect(this)" style="position:absolute;inset:0;opacity:0;cursor:pointer;"></div>`).join('')}</div></div>`).join(''); }
+        function renderTasks() { document.getElementById('task-list-container').innerHTML = config.tasks.map(t=>`<div class="task-card"><div class="task-header"><i class="ri-link"></i> <h4>${t.title}</h4></div><div class="copy-box"><span class="copy-url">${t.url}</span><button type="button" class="btn btn-sm btn-primary" onclick="navigator.clipboard.writeText('${t.url}')">Copy</button></div><div class="ss-grid">${[1,2,3,4].map(i=>`<div class="ss-item" onclick="this.querySelector('input').click()"><span>${i}</span><input type="file" class="task-ss" data-tid="${t.id}" accept="image/*" onchange="handleTaskSSSelect(this)" style="position:absolute;inset:0;opacity:0;cursor:pointer;"></div>`).join('')}</div></div>`).join(''); }
 
         document.getElementById('regForm').addEventListener('submit', async(e)=>{
             e.preventDefault();
