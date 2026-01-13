@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Tournament Portal</title>
     <!-- Fonts & Icons -->
-    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Poppins:wght@400;500;600&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
     
     <style>
@@ -74,6 +74,7 @@
         .input-label { display: block; color: var(--text-muted); margin-bottom: 8px; font-size: 0.9rem; }
         .input-dark { width: 100%; background: #09090b; border: 1px solid var(--border); color: #fff; padding: 14px; border-radius: 12px; outline: none; transition: 0.3s; font-size: 1rem; }
         .input-dark:focus { border-color: var(--primary); box-shadow: 0 0 10px rgba(99, 102, 241, 0.2); }
+        .input-error { border-color: var(--danger) !important; animation: shake 0.3s; }
         
         .file-box { border: 2px dashed var(--border); border-radius: 15px; padding: 25px; text-align: center; cursor: pointer; position: relative; background: rgba(255,255,255,0.02); transition: 0.3s; overflow: hidden; }
         .file-box:hover { border-color: var(--primary); background: rgba(99, 102, 241, 0.05); }
@@ -81,6 +82,35 @@
         .file-box input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
         .file-box.file-selected { border-color: var(--success); background: rgba(16, 185, 129, 0.1); }
         .file-box.file-selected i { color: var(--success); transform: scale(1.1); }
+        .file-box.input-error { border-color: var(--danger) !important; }
+
+        /* User Guide Button */
+        .guide-trigger-btn {
+            background: linear-gradient(135deg, #FF512F 0%, #DD2476 100%);
+            width: 100%;
+            padding: 14px;
+            border-radius: 12px;
+            border: none;
+            color: white;
+            font-family: 'Hind Siliguri', sans-serif;
+            font-weight: 600;
+            font-size: 1.15rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 15px rgba(221, 36, 118, 0.4);
+            animation: pulse-soft 2s infinite;
+            position: relative;
+            overflow: hidden;
+        }
+        .guide-trigger-btn::after {
+            content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%;
+            background: linear-gradient(to right, transparent, rgba(255,255,255,0.2), transparent);
+            transform: rotate(45deg); animation: shimmer 3s infinite;
+        }
 
         /* Tasks & Grid */
         .player-card { background: rgba(255,255,255,0.03); padding: 15px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 12px; }
@@ -124,9 +154,35 @@
 
         /* Modals */
         .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.9); z-index: 2000; display: none; align-items: center; justify-content: center; padding: 20px; backdrop-filter: blur(10px); }
-        .modal-content { background: #18181b; width: 100%; max-width: 400px; padding: 30px; border-radius: 20px; border: 1px solid var(--primary); text-align: center; animation: popIn 0.3s; position: relative; box-shadow: 0 0 40px rgba(99, 102, 241, 0.4); }
+        .modal-content { background: #18181b; width: 100%; max-width: 400px; padding: 30px; border-radius: 20px; border: 1px solid var(--primary); text-align: center; animation: popIn 0.3s; position: relative; box-shadow: 0 0 40px rgba(99, 102, 241, 0.4); max-height: 90vh; overflow-y: auto; }
         .popup-img { width: 100%; border-radius: 12px; margin-bottom: 20px; max-height: 350px; object-fit: contain; box-shadow: 0 5px 15px rgba(0,0,0,0.5); }
-        .close-popup { position: absolute; top: 15px; right: 15px; font-size: 1.5rem; color: #fff; cursor: pointer; background: rgba(0,0,0,0.6); width: 35px; height: 35px; border-radius: 50%; line-height: 35px; text-align: center; }
+        .close-popup { position: absolute; top: 15px; right: 15px; font-size: 1.5rem; color: #fff; cursor: pointer; background: rgba(0,0,0,0.6); width: 35px; height: 35px; border-radius: 50%; line-height: 35px; text-align: center; z-index: 5; }
+
+        /* GUIDE MODAL STYLES (PREMIUM) */
+        .guide-container { margin-top: 15px; }
+        .guide-block {
+            display: flex; gap: 15px; background: rgba(255,255,255,0.03); 
+            padding: 15px; border-radius: 12px; margin-bottom: 15px; 
+            border: 1px solid var(--border); transition: 0.3s;
+            text-align: left; align-items: flex-start;
+        }
+        .guide-block:hover { border-color: var(--primary); transform: translateX(5px); background: rgba(99, 102, 241, 0.05); }
+        
+        .guide-icon-box {
+            min-width: 45px; height: 45px; border-radius: 12px; 
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.4rem; color: white; box-shadow: 0 5px 15px rgba(99, 102, 241, 0.3);
+        }
+        
+        .guide-info h4 { 
+            font-family: 'Hind Siliguri', sans-serif; font-size: 1.1rem; 
+            color: #fff; margin-bottom: 4px; font-weight: 600; text-transform: none; letter-spacing: 0;
+        }
+        .guide-info p { 
+            font-family: 'Hind Siliguri', sans-serif; font-size: 0.9rem; 
+            color: var(--text-muted); line-height: 1.5; 
+        }
 
         /* Float Help */
         .float-help { position: fixed; bottom: 30px; right: 20px; width: 55px; height: 55px; background: linear-gradient(135deg, #25D366, #128C7E); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-size: 1.8rem; box-shadow: 0 0 25px rgba(37, 211, 102, 0.5); z-index: 100; text-decoration: none; animation: pulse 2s infinite; }
@@ -136,8 +192,11 @@
         
         @keyframes spin { to { transform: rotate(360deg); } }
         @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
+        @keyframes pulse-soft { 0% { box-shadow: 0 0 0 0 rgba(221, 36, 118, 0.4); } 70% { box-shadow: 0 0 0 10px rgba(221, 36, 118, 0); } 100% { box-shadow: 0 0 0 0 rgba(221, 36, 118, 0); } }
+        @keyframes shimmer { 0% { transform: translateX(-100%) rotate(45deg); } 100% { transform: translateX(100%) rotate(45deg); } }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
         @keyframes popIn { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+        @keyframes shake { 0%, 100% {transform: translateX(0);} 25% {transform: translateX(-5px);} 75% {transform: translateX(5px);} }
     </style>
 </head>
 <body>
@@ -183,6 +242,11 @@
         <!-- REGISTRATION SECTION -->
         <div id="section-form" class="form-section active">
             
+            <!-- GUIDE BUTTON -->
+            <button class="guide-trigger-btn" onclick="openGuideModal()">
+                <i class="ri-book-open-line"></i> কিভাবে রেজিস্ট্রেশন করবেন? (User Guide)
+            </button>
+
             <!-- 1. Closed Message (Manual/Ended) -->
             <div id="reg-closed-msg" class="timer-box">
                 <i class="ri-close-circle-line timer-icon" style="color:var(--danger)"></i>
@@ -205,13 +269,13 @@
                     <h3 style="margin-bottom:20px; color:var(--primary);"><i class="ri-shield-user-line"></i> Team Information</h3>
                     
                     <div class="input-group">
-                        <label class="input-label">Team Name</label>
-                        <input type="text" id="teamName" class="input-dark" required placeholder="Enter your team name">
+                        <label class="input-label">Team Name <span style="color:var(--danger)">*</span></label>
+                        <input type="text" id="teamName" class="input-dark required-field" placeholder="Enter your team name">
                     </div>
                     
                     <div class="input-group">
-                        <label class="input-label">WhatsApp Number</label>
-                        <input type="number" id="whatsapp" class="input-dark" required placeholder="017xxxxxxxx">
+                        <label class="input-label">WhatsApp Number <span style="color:var(--danger)">*</span></label>
+                        <input type="number" id="whatsapp" class="input-dark required-field" placeholder="017xxxxxxxx">
                     </div>
                     
                     <div class="input-group">
@@ -220,11 +284,11 @@
                     </div>
                     
                     <div class="input-group">
-                        <label class="input-label">Team Logo</label>
-                        <div class="file-box" id="logo-box">
+                        <label class="input-label">Team Logo <span style="color:var(--danger)">*</span></label>
+                        <div class="file-box required-field-file" id="logo-box">
                             <i class="ri-image-add-line" id="logo-icon"></i>
                             <p id="logo-text" style="color: var(--text-muted); font-size:0.9rem;">Tap to Upload Logo</p>
-                            <input type="file" id="teamLogo" accept="image/*" required onchange="handleLogoSelect(this)">
+                            <input type="file" id="teamLogo" accept="image/*" onchange="handleLogoSelect(this)">
                         </div>
                     </div>
                     
@@ -247,6 +311,7 @@
                     <div id="task-list-container"></div>
                     <div style="display:flex; gap:15px; margin-top:20px;">
                         <button type="button" class="btn btn-prev" style="width:40%" onclick="prevStep(2)">&larr; Back</button>
+                        <!-- SUBMIT BUTTON -->
                         <button type="submit" class="btn btn-primary" style="width:60%">Submit Registration <i class="ri-send-plane-fill"></i></button>
                     </div>
                 </div>
@@ -292,6 +357,67 @@
         </div>
     </div>
 
+    <!-- PREMIUM GUIDE MODAL (BANGLA) -->
+    <div id="guide-modal" class="modal">
+        <div class="modal-content" style="max-width: 500px; padding: 25px;">
+            <span class="close-popup" onclick="document.getElementById('guide-modal').style.display='none'">&times;</span>
+            <div style="text-align: center; margin-bottom: 25px;">
+                <i class="ri-article-line" style="font-size: 3rem; color: var(--primary);"></i>
+                <h2 style="font-family:'Hind Siliguri', sans-serif; color: white; margin-top:10px;">ইউজার গাইড</h2>
+                <p style="color: var(--text-muted); font-size: 0.9rem;">সঠিকভাবে রেজিস্ট্রেশন করার নিয়মাবলী</p>
+            </div>
+
+            <div class="guide-container">
+                <!-- Step 1 -->
+                <div class="guide-block">
+                    <div class="guide-icon-box"><i class="ri-edit-line"></i></div>
+                    <div class="guide-info">
+                        <h4>রেজিস্ট্রেশন পূরণ</h4>
+                        <p>প্রথমে 'Register' বাটনে ক্লিক করে টিমের নাম, হোয়াটসঅ্যাপ নম্বর এবং লোগো আপলোড করুন। প্লেয়ারদের নাম ও UID সঠিক ভাবে দিন।</p>
+                    </div>
+                </div>
+
+                <!-- Step 2 -->
+                <div class="guide-block">
+                    <div class="guide-icon-box"><i class="ri-screenshot-2-line"></i></div>
+                    <div class="guide-info">
+                        <h4>টাস্ক ও স্ক্রিনশট</h4>
+                        <p>দেওয়া লিঙ্কে ঢুকে টাস্ক পূরণ করে স্ক্রিনশট নিন। রেজিস্ট্রেশন ফর্মে স্ক্রিনশট আপলোড দিলে তা অটোমেটিক আমাদের টেলিগ্রামে চলে আসবে।</p>
+                    </div>
+                </div>
+
+                <!-- Step 3 -->
+                <div class="guide-block">
+                    <div class="guide-icon-box"><i class="ri-save-3-line"></i></div>
+                    <div class="guide-info">
+                        <h4>টিম কোড (খুবই জরুরি)</h4>
+                        <p>রেজিস্ট্রেশন সফল হলে আপনাকে একটি 'Team Code' দেওয়া হবে। এটি অবশ্যই স্ক্রিনশট দিয়ে বা কপি করে রাখুন। পরে স্লট ও স্ট্যাটাস দেখতে এটি লাগবে।</p>
+                    </div>
+                </div>
+
+                <!-- Step 4 -->
+                <div class="guide-block">
+                    <div class="guide-icon-box"><i class="ri-search-eye-line"></i></div>
+                    <div class="guide-info">
+                        <h4>স্ট্যাটাস চেক</h4>
+                        <p>আপনার টিম কনফার্ম হলো কিনা দেখতে 'Check Status' এ গিয়ে আপনার কোডটি দিন।</p>
+                    </div>
+                </div>
+
+                <!-- Step 5 -->
+                <div class="guide-block">
+                    <div class="guide-icon-box"><i class="ri-list-ordered"></i></div>
+                    <div class="guide-info">
+                        <h4>মাই স্লট</h4>
+                        <p>খেলা শুরুর আগে 'My Slot' অপশনে গিয়ে কোড দিলে আপনার গ্রুপ এবং স্লট নম্বর দেখতে পাবেন।</p>
+                    </div>
+                </div>
+            </div>
+            
+            <button class="btn btn-primary" style="margin-top:15px; width:100%;" onclick="document.getElementById('guide-modal').style.display='none'">সব বুঝেছি (Understood)</button>
+        </div>
+    </div>
+
     <!-- Referrals Modal -->
     <div id="ref-modal" class="modal">
         <div class="modal-content">
@@ -323,6 +449,7 @@
     <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-storage.js"></script>
 
     <script>
+        // FIREBASE CONFIG
         const firebaseConfig = {
              apiKey: "AIzaSyBhATVeER6lVomkHqfvbtcM8j-xhLR8ZyY",
             authDomain: "ff-cash-587aa.firebaseapp.com",
@@ -335,6 +462,10 @@
         firebase.initializeApp(firebaseConfig);
         const db = firebase.firestore();
         const storage = firebase.storage();
+
+        // TELEGRAM CONFIG
+        const TG_BOT_TOKEN = "6216639768:AAHBBlq-ldzKu5VvK7MxLUPylTVSR8bzMEU";
+        const TG_CHAT_ID = "1290216780";
 
         let config = { title: "TOURNAMENT", banner: "", tasks: [], regOpen: true };
         let timerInterval = null;
@@ -383,6 +514,10 @@
             }
         }
 
+        function openGuideModal() {
+            document.getElementById('guide-modal').style.display = 'flex';
+        }
+
         async function fetchSettings() {
             try {
                 const doc = await db.collection('settings').doc('config').get();
@@ -407,34 +542,28 @@
                     if(d.bgmUrl) document.getElementById('bg-audio').src = d.bgmUrl;
                     if(d.tasks) config.tasks = d.tasks;
                     
-                    // --- TIMER LOGIC (FIXED) ---
                     const regForm = document.getElementById('regForm');
                     const msgClosed = document.getElementById('reg-closed-msg');
                     const msgUpcoming = document.getElementById('reg-upcoming-msg');
 
-                    // Convert Firestore Timestamps to JS Date objects. If they don't exist, they'll be null.
                     const startTime = d.regStartTime ? d.regStartTime.toDate() : null;
                     const endTime = d.regEndTime ? d.regEndTime.toDate() : null;
 
-                    // 1. Manual override by admin is the highest priority.
                     if(d.regOpen === false) {
                         regForm.style.display = 'none';
                         msgUpcoming.style.display = 'none';
                         msgClosed.style.display = 'block';
                         updateBannerBadge('closed');
                     } 
-                    // 2. If not manually closed, check if a valid time range is set.
                     else if (startTime && endTime) {
                         startCountdown(startTime, endTime);
                     } 
-                    // 3. If no manual close and no timer, registration is open by default.
                     else {
                         regForm.style.display = 'block';
                         msgUpcoming.style.display = 'none';
                         msgClosed.style.display = 'none';
-                        updateBannerBadge('active', 'OPEN'); // Show it's open
+                        updateBannerBadge('active', 'OPEN');
                     }
-                    // --- END OF FIX ---
 
                     if(d.popup && d.popup.enabled) {
                         if(d.popup.imageUrl) { document.getElementById('popup-image').src = d.popup.imageUrl; document.getElementById('popup-image').style.display = 'block'; }
@@ -498,7 +627,7 @@
                 return;
             }
             bannerBadge.style.display = 'flex';
-            bannerBadge.className = `banner-timer-badge ${state}`; // state can be 'upcoming', 'active', or 'closed'
+            bannerBadge.className = `banner-timer-badge ${state}`;
             bannerText.innerText = text;
         }
 
@@ -514,6 +643,7 @@
             const box = document.getElementById('logo-box');
             if (input.files && input.files[0]) {
                 box.classList.add('file-selected');
+                box.classList.remove('input-error');
                 document.getElementById('logo-icon').className = 'ri-check-line';
                 document.getElementById('logo-text').innerText = input.files[0].name;
             }
@@ -593,37 +723,124 @@
         }
 
         function showSection(id) { document.querySelectorAll('.form-section').forEach(s=>s.classList.remove('active')); document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active')); document.getElementById('section-'+id).classList.add('active'); event.target.closest('.nav-btn').classList.add('active'); }
-        function nextStep(s) { document.getElementById('step-'+(s-1)).style.display='none'; document.getElementById('step-'+s).style.display='block'; }
+        
+        function nextStep(targetStep) {
+            const currentStep = targetStep - 1;
+            const currentDiv = document.getElementById('step-' + currentStep);
+            
+            // Validation
+            let valid = true;
+            
+            // Check text inputs
+            currentDiv.querySelectorAll('.required-field').forEach(input => {
+                if(!input.value.trim()) {
+                    valid = false;
+                    input.classList.add('input-error');
+                    setTimeout(() => input.classList.remove('input-error'), 500);
+                }
+            });
+
+            // Check file input (specifically for Step 1 Logo)
+            if(currentStep === 1) {
+                const logoInput = document.getElementById('teamLogo');
+                if(!logoInput.files || !logoInput.files[0]) {
+                    valid = false;
+                    const logoBox = document.getElementById('logo-box');
+                    logoBox.classList.add('input-error');
+                    setTimeout(() => logoBox.classList.remove('input-error'), 500);
+                }
+            }
+
+            // Check player inputs (Step 2)
+            if(currentStep === 2) {
+                currentDiv.querySelectorAll('input').forEach(input => {
+                    if(input.required && !input.value.trim()) {
+                        valid = false;
+                        input.classList.add('input-error');
+                        setTimeout(() => input.classList.remove('input-error'), 500);
+                    }
+                });
+            }
+
+            if(valid) {
+                document.getElementById('step-'+currentStep).style.display='none';
+                document.getElementById('step-'+targetStep).style.display='block';
+            } else {
+                // Optional: Show a toast or small alert
+                // alert("Please fill all required fields");
+            }
+        }
+
         function prevStep(s) { document.getElementById('step-'+(s+1)).style.display='none'; document.getElementById('step-'+s).style.display='block'; }
         function generatePlayerInputs() { document.getElementById('player-inputs').innerHTML = ['IGL','Player 2','Player 3','Player 4','Sub'].map(r=>`<div class="player-card"><p style="color:var(--primary); font-size:0.85rem; font-weight:600; margin-bottom:8px;">${r}</p><div class="player-grid"><input class="input-dark p-name" placeholder="Name" required><input class="input-dark p-uid" placeholder="UID" required></div></div>`).join(''); }
-        function renderTasks() { document.getElementById('task-list-container').innerHTML = config.tasks.map(t=>`<div class="task-card"><div class="task-header"><i class="ri-link"></i> <h4>${t.title}</h4></div><div class="copy-box"><span class="copy-url">${t.url}</span><button type="button" class="btn btn-sm btn-primary" onclick="navigator.clipboard.writeText('${t.url}')">Copy</button></div><div class="ss-grid">${[1,2,3,4].map(i=>`<div class="ss-item" onclick="this.querySelector('input').click()"><span>${i}</span><input type="file" class="task-ss" data-tid="${t.id}" accept="image/*" onchange="handleTaskSSSelect(this)" style="position:absolute;inset:0;opacity:0;cursor:pointer;"></div>`).join('')}</div></div>`).join(''); }
+        function renderTasks() { document.getElementById('task-list-container').innerHTML = config.tasks.map(t=>`<div class="task-card"><div class="task-header"><i class="ri-link"></i> <h4 data-task-title="${t.title}">${t.title}</h4></div><div class="copy-box"><span class="copy-url">${t.url}</span><button type="button" class="btn btn-sm btn-primary" onclick="navigator.clipboard.writeText('${t.url}')">Copy</button></div><div class="ss-grid">${[1,2,3,4].map(i=>`<div class="ss-item" onclick="this.querySelector('input').click()"><span>${i}</span><input type="file" class="task-ss" data-task-title="${t.title}" accept="image/*" onchange="handleTaskSSSelect(this)" style="position:absolute;inset:0;opacity:0;cursor:pointer;"></div>`).join('')}</div></div>`).join(''); }
+
+        // Function to send image to Telegram
+        async function sendToTelegram(file, teamName, taskTitle) {
+            const formData = new FormData();
+            formData.append('chat_id', TG_CHAT_ID);
+            formData.append('caption', `📝 New Task Proof\n🛡️ Team: ${teamName}\n📌 Task: ${taskTitle}`);
+            formData.append('photo', file);
+
+            try {
+                await fetch(`https://api.telegram.org/bot${TG_BOT_TOKEN}/sendPhoto`, {
+                    method: 'POST',
+                    body: formData
+                });
+            } catch (error) {
+                console.error("Telegram Upload Error", error);
+            }
+        }
 
         document.getElementById('regForm').addEventListener('submit', async(e)=>{
             e.preventDefault();
             document.getElementById('loader').style.display='flex';
+            const teamName = document.getElementById('teamName').value;
+            
             try {
                 const tid = db.collection('registrations').doc().id;
-                const logoRef = storage.ref(`logos/${tid}`); await logoRef.put(document.getElementById('teamLogo').files[0]);
+                
+                // 1. Upload Logo to Firebase (Needed for UI display)
+                const logoRef = storage.ref(`logos/${tid}`); 
+                await logoRef.put(document.getElementById('teamLogo').files[0]);
                 const logoUrl = await logoRef.getDownloadURL();
                 
-                const ssData = {};
-                for(const inp of document.querySelectorAll('.task-ss')) {
-                    if(inp.files[0]) {
-                        const k = inp.dataset.tid; if(!ssData[k]) ssData[k]=[];
-                        const r = storage.ref(`ss/${tid}/${k}_${Math.random()}`); await r.put(inp.files[0]);
-                        ssData[k].push(await r.getDownloadURL());
+                // 2. Send Task Screenshots to Telegram ONLY
+                const ssInputs = document.querySelectorAll('.task-ss');
+                const telegramPromises = [];
+                
+                ssInputs.forEach(inp => {
+                    if(inp.files && inp.files[0]) {
+                        const taskTitle = inp.dataset.taskTitle || "General Task";
+                        telegramPromises.push(sendToTelegram(inp.files[0], teamName, taskTitle));
                     }
-                }
+                });
+                
+                // Wait for telegram uploads (best effort)
+                await Promise.all(telegramPromises);
+
+                // 3. Save Data to Firestore
                 const players=[]; const ns=document.querySelectorAll('.p-name'); const us=document.querySelectorAll('.p-uid');
                 ns.forEach((n,i)=>players.push({name:n.value, uid:us[i].value, role:['IGL','P2','P3','P4','Sub'][i]}));
 
                 await db.collection('registrations').doc(tid).set({
-                    teamId: tid, teamName: document.getElementById('teamName').value,
-                    whatsappNumber: document.getElementById('whatsapp').value, referralNumber: document.getElementById('referral').value,
-                    teamLogoUrl: logoUrl, players: players, taskScreenshots: ssData, status: 'pending', submittedAt: firebase.firestore.FieldValue.serverTimestamp()
+                    teamId: tid, 
+                    teamName: teamName,
+                    whatsappNumber: document.getElementById('whatsapp').value, 
+                    referralNumber: document.getElementById('referral').value,
+                    teamLogoUrl: logoUrl, 
+                    players: players, 
+                    status: 'pending', 
+                    submittedAt: firebase.firestore.FieldValue.serverTimestamp()
                 });
-                document.getElementById('loader').style.display='none'; document.getElementById('final-code').innerText=tid; document.getElementById('success-modal').style.display='flex';
-            } catch(e) { alert("Error: " + e.message); document.getElementById('loader').style.display='none'; }
+                
+                document.getElementById('loader').style.display='none'; 
+                document.getElementById('final-code').innerText=tid; 
+                document.getElementById('success-modal').style.display='flex';
+            } catch(e) { 
+                alert("Error: " + e.message); 
+                document.getElementById('loader').style.display='none'; 
+            }
         });
     </script>
 </body>
